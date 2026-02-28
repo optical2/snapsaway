@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapsAway, Grow Your Snap Score While You're Gone</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --yellow: #FFFC00;
+      --black: #0a0a0a;
+      --ghost: #111111;
+      --mid: #222222;
+      --soft: #aaaaaa;
+      --white: #f5f5f5;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* Custom cursor */
+    .cursor {
+      width: 16px; height: 16px;
+      background: var(--yellow);
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s ease, width 0.2s ease, height 0.2s ease;
+      mix-blend-mode: difference;
+    }
+    .cursor.grow { width: 40px; height: 40px; }
+
+    /* NOISE OVERLAY */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.4;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem 3rem;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,252,0,0.07);
+    }
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.4rem;
+      letter-spacing: -0.03em;
+      color: var(--white);
+    }
+    .logo span { color: var(--yellow); }
+    .nav-cta {
+      background: var(--yellow);
+      color: var(--black);
+      border: none;
+      padding: 0.55rem 1.5rem;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+      cursor: none;
+      text-decoration: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .nav-cta:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(255,252,0,0.35);
+    }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 8rem 3rem 4rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-bg-circle {
+      position: absolute;
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(255,252,0,0.12) 0%, transparent 70%);
+      border-radius: 50%;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -55%);
+      pointer-events: none;
+      animation: pulse 6s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: translate(-50%, -55%) scale(1); opacity: 0.7; }
+      50% { transform: translate(-50%, -55%) scale(1.08); opacity: 1; }
+    }
+
+    .hero-label {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--yellow);
+      margin-bottom: 1.5rem;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.2s forwards;
+    }
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(3.5rem, 9vw, 8rem);
+      line-height: 0.93;
+      letter-spacing: -0.04em;
+      max-width: 900px;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.4s forwards;
+    }
+    .hero h1 .accent { color: var(--yellow); }
+    .hero-sub {
+      margin-top: 2.5rem;
+      font-size: 1.15rem;
+      line-height: 1.7;
+      color: var(--soft);
+      max-width: 480px;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.6s forwards;
+    }
+    .hero-actions {
+      margin-top: 3rem;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.8s forwards;
+    }
+    .btn-primary {
+      background: var(--yellow);
+      color: var(--black);
+      padding: 1rem 2.5rem;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      cursor: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 40px rgba(255,252,0,0.4);
+    }
+    .btn-secondary {
+      border: 1px solid rgba(255,255,255,0.2);
+      color: var(--white);
+      padding: 1rem 2.5rem;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      cursor: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn-secondary:hover {
+      border-color: var(--yellow);
+      background: rgba(255,252,0,0.05);
+    }
+
+    .scroll-indicator {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--soft);
+      opacity: 0;
+      animation: fadeUp 1s 1.2s forwards;
+    }
+    .scroll-line {
+      width: 40px;
+      height: 1px;
+      background: var(--yellow);
+      animation: expandLine 2s 1.5s ease-in-out infinite;
+    }
+    @keyframes expandLine {
+      0%, 100% { width: 40px; }
+      50% { width: 70px; }
+    }
+
+    /* STATS TICKER */
+    .ticker {
+      background: var(--yellow);
+      color: var(--black);
+      padding: 0.9rem 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .ticker-inner {
+      display: inline-flex;
+      animation: ticker 18s linear infinite;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.06em;
+    }
+    .ticker-item { padding: 0 3rem; }
+    .ticker-dot { display: inline-block; width: 6px; height: 6px; background: var(--black); border-radius: 50%; vertical-align: middle; margin-right: 3rem; }
+    @keyframes ticker {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* HOW IT WORKS */
+    section { padding: 7rem 3rem; }
+    .section-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--yellow);
+      margin-bottom: 1rem;
+    }
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      max-width: 600px;
+      margin-bottom: 4rem;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 2px;
+    }
+    .step {
+      background: var(--ghost);
+      padding: 2.5rem;
+      border: 1px solid var(--mid);
+      transition: border-color 0.2s ease, background 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .step::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,252,0,0.04) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .step:hover { border-color: rgba(255,252,0,0.3); }
+    .step:hover::before { opacity: 1; }
+    .step-num {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 4rem;
+      color: rgba(255,252,0,0.12);
+      line-height: 1;
+      margin-bottom: 1.5rem;
+    }
+    .step h3 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.2rem;
+      margin-bottom: 0.75rem;
+      color: var(--white);
+    }
+    .step p {
+      color: var(--soft);
+      line-height: 1.7;
+      font-size: 0.95rem;
+    }
+
+    /* FEATURES */
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+    }
+    @media (max-width: 700px) { .features-grid { grid-template-columns: 1fr; } }
+    .feature-card {
+      background: var(--ghost);
+      border: 1px solid var(--mid);
+      padding: 2.5rem;
+      transition: border-color 0.2s;
+    }
+    .feature-card:hover { border-color: rgba(255,252,0,0.25); }
+    .feature-icon {
+      font-size: 2rem;
+      margin-bottom: 1.2rem;
+    }
+    .feature-card h3 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+      margin-bottom: 0.6rem;
+    }
+    .feature-card p { color: var(--soft); font-size: 0.95rem; line-height: 1.7; }
+    .feature-card.highlight {
+      background: var(--yellow);
+      border-color: var(--yellow);
+    }
+    .feature-card.highlight h3, .feature-card.highlight p { color: var(--black); }
+
+    /* JOIN CTA */
+    .join-section {
+      background: var(--ghost);
+      border-top: 1px solid var(--mid);
+      border-bottom: 1px solid var(--mid);
+      text-align: center;
+    }
+    .join-section .section-title { margin: 0 auto 1rem; text-align: center; max-width: 700px; }
+    .join-section .section-label { text-align: center; }
+    .join-sub { color: var(--soft); font-size: 1rem; margin-bottom: 3rem; max-width: 420px; margin-left: auto; margin-right: auto; line-height: 1.7; }
+
+    .snapcode-mock {
+      width: 160px;
+      height: 160px;
+      border: 3px solid var(--yellow);
+      border-radius: 24px;
+      margin: 0 auto 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--mid);
+      position: relative;
+      overflow: hidden;
+    }
+    .snapcode-mock svg { width: 80px; opacity: 0.7; }
+    .snapcode-mock::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,252,0,0.08), transparent);
+    }
+
+    /* FAQ */
+    .faq-list { max-width: 700px; }
+    .faq-item {
+      border-bottom: 1px solid var(--mid);
+      padding: 1.75rem 0;
+    }
+    .faq-q {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin-bottom: 0.75rem;
+      color: var(--white);
+    }
+    .faq-a { color: var(--soft); line-height: 1.7; font-size: 0.95rem; }
+
+    /* FOOTER */
+    footer {
+      padding: 3rem;
+      border-top: 1px solid var(--mid);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    footer .logo { font-size: 1.1rem; }
+    footer p { color: var(--soft); font-size: 0.8rem; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 600px) {
+      nav { padding: 1.2rem 1.5rem; }
+      .hero, section { padding-left: 1.5rem; padding-right: 1.5rem; }
+      footer { padding: 2rem 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+
+<nav>
+  <div class="logo">Snaps<span>Away</span></div>
+  <a href="https://snapchat.com/t/qplV6Nvz" target="_blank" class="nav-cta">Join Free →</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-circle"></div>
+  <p class="hero-label">Snap Score on Autopilot</p>
+  <h1>
+    Grow while<br/>you're <span class="accent">away.</span>
+  </h1>
+  <p class="hero-sub">SnapsAway keeps your Snap score climbing even when you're offline, busy, or just living life. Join the group, stay active, no effort needed.</p>
+  <div class="hero-actions">
+    <a href="https://snapchat.com/t/qplV6Nvz" target="_blank" class="btn-primary">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+      Join the Group
+    </a>
+    <a href="#how" class="btn-secondary">See How It Works</a>
+  </div>
+  <div class="scroll-indicator">
+    <span class="scroll-line"></span>
+    <span>Scroll to explore</span>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-inner">
+    <span class="ticker-item">SNAP SCORE BOOST</span><span class="ticker-dot"></span>
+    <span class="ticker-item">AUTO SNAPS</span><span class="ticker-dot"></span>
+    <span class="ticker-item">FREE TO JOIN</span><span class="ticker-dot"></span>
+    <span class="ticker-item">AFK FRIENDLY</span><span class="ticker-dot"></span>
+    <span class="ticker-item">SCORE UP 🔥</span><span class="ticker-dot"></span>
+    <span class="ticker-item">JOIN THE COMMUNITY</span><span class="ticker-dot"></span>
+    <span class="ticker-item">SNAP SCORE BOOST</span><span class="ticker-dot"></span>
+    <span class="ticker-item">AUTO SNAPS</span><span class="ticker-dot"></span>
+    <span class="ticker-item">FREE TO JOIN</span><span class="ticker-dot"></span>
+    <span class="ticker-item">AFK FRIENDLY</span><span class="ticker-dot"></span>
+    <span class="ticker-item">SCORE UP 🔥</span><span class="ticker-dot"></span>
+    <span class="ticker-item">JOIN THE COMMUNITY</span><span class="ticker-dot"></span>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <p class="section-label">The Process</p>
+  <h2 class="section-title">Three steps to a higher score.</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <h3>Join the Group</h3>
+      <p>Tap the link and join our Snapchat group chat. No downloads, no accounts to create, just your Snapchat.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <h3>Snaps Get Sent</h3>
+      <p>Members in the group exchange snaps automatically and consistently, keeping everyone's score on the rise 24/7.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <h3>Watch It Climb</h3>
+      <p>Go live your life. Come back to a higher Snap score. It's that simple, fully hands-off, always running.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section style="padding-top:0;">
+  <p class="section-label">Why SnapsAway</p>
+  <h2 class="section-title">Built for the AFK lifestyle.</h2>
+  <div class="features-grid">
+    <div class="feature-card highlight">
+      <div class="feature-icon">⚡</div>
+      <h3>Instant Score Gains</h3>
+      <p>Every snap sent and received boosts your score. More members = more boosts, constantly happening in the background.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🤝</div>
+      <h3>Real Community</h3>
+      <p>Our bot, and a group of real Snapchat users helping each other grow. No sketchy third-party apps, and no account risk.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🆓</div>
+      <h3>Completely Free</h3>
+      <p>SnapsAway is free to join and always will be. Just hop in the group and let the scores speak for themselves.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔒</div>
+      <h3>No Shady Logins</h3>
+      <p>We never ask for your Snapchat password or credentials. Everything happens natively inside Snapchat itself.</p>
+    </div>
+  </div>
+</section>
+
+<!-- JOIN CTA -->
+<section class="join-section" id="join">
+  <p class="section-label">Ready? Let's Go</p>
+  <h2 class="section-title">Your score won't grow itself.</h2>
+  <p class="join-sub">Join the SnapsAway Snapchat group chat and start gaining score around the clock, even while you sleep.</p>
+  <div class="snapcode-mock">
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M32 4C16.536 4 4 16.536 4 32s12.536 28 28 28 28-12.536 28-28S47.464 4 32 4z" fill="#FFFC00" opacity="0.15"/>
+      <path d="M32 12c-11.046 0-20 8.954-20 20s8.954 20 20 20 20-8.954 20-20-8.954-20-20-20z" fill="#FFFC00" opacity="0.25"/>
+      <path d="M40 28c0-4.418-3.582-8-8-8s-8 3.582-8 8c0 1.47.398 2.848 1.09 4.031C23.402 33.914 22 35.31 22 37c0 .552.448 1 1 1h3.382c.51 1.726 2.097 3 3.985 3h3.266c1.888 0 3.476-1.274 3.985-3H41c.552 0 1-.448 1-1 0-1.69-1.402-3.086-3.09-4.969A7.96 7.96 0 0040 28z" fill="#FFFC00"/>
+    </svg>
+  </div>
+  <a href="https://snapchat.com/t/qplV6Nvz" target="_blank" class="btn-primary" style="font-size:1.1rem; padding: 1.1rem 3rem;">
+    Open Snapchat Group →
+  </a>
+</section>
+
+<!-- FAQ -->
+<section>
+  <p class="section-label">FAQ</p>
+  <h2 class="section-title">Got questions?</h2>
+  <div class="faq-list">
+    <div class="faq-item">
+      <p class="faq-q">Is SnapsAway safe to use?</p>
+      <p class="faq-a">Yes. SnapsAway works entirely within Snapchat's native group chat feature. We never ask for your password, or use third-party apps.</p>
+    </div>
+    <div class="faq-item">
+      <p class="faq-q">How much will my score increase?</p>
+      <p class="faq-a">It depends on how active the group is. The more members, the more snaps exchanged, and the faster your score rises. If the bot is active, your snap score will skyrocket. Most users see consistent daily gains.</p>
+    </div>
+    <div class="faq-item">
+      <p class="faq-q">Do I have to send snaps myself?</p>
+      <p class="faq-a">Receiving snaps boosts your score even if you don't send any. Being in an active group means your score climbs even when you're fully AFK.</p>
+    </div>
+    <div class="faq-item">
+      <p class="faq-q">Is it really free?</p>
+      <p class="faq-a">100% free. No subscriptions, no premium tiers, no catches. Just join the group and enjoy the score boost.</p>
+    </div>
+    <div class="faq-item">
+      <p class="faq-q">How do I join?</p>
+      <p class="faq-a">Click the "Join the Group" button above. It'll open the SnapsAway Snapchat group invite link, tap join and you're in.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="logo">Snaps<span>Away</span></div>
+  <p>© 2025 SnapsAway · web.snapsaway.com</p>
+  <p style="color:#444; font-size:0.75rem;">Not affiliated with Snap Inc.</p>
+</footer>
+
+<script>
+  const cursor = document.getElementById('cursor');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+  });
+  document.querySelectorAll('a, button').forEach(el => {
+    el.addEventListener('mouseenter', () => cursor.classList.add('grow'));
+    el.addEventListener('mouseleave', () => cursor.classList.remove('grow'));
+  });
+
+  // Scroll fade-in for sections
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.step, .feature-card, .faq-item').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+    observer.observe(el);
+  });
+</script>
+
+</body>
+</html>
